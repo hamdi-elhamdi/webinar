@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Pre-push hook: run tests and block push on failure.
+# Install: cp scripts/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+
+set -e
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+echo "Running pre-push checks..."
+
+# Backend tests
+echo "[1/2] Backend tests (pytest)..."
+if ! (cd "$REPO_ROOT" && PYTHONPATH="$REPO_ROOT" python -m pytest backend/tests -q --tb=short 2>/dev/null); then
+  echo "FAIL: Backend tests failed. Fix them before pushing."
+  exit 1
+fi
+
+# Frontend tests
+echo "[2/2] Frontend tests (jest)..."
+if ! (cd "$REPO_ROOT/frontend" && npm run test 2>/dev/null); then
+  echo "FAIL: Frontend tests failed. Fix them before pushing."
+  exit 1
+fi
+
+echo "Pre-push checks passed."
+exit 0

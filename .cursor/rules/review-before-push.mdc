@@ -1,0 +1,24 @@
+---
+description: Run review and tests before push; pre-push hook blocks on failure
+alwaysApply: true
+---
+
+# Review and block before push
+
+## Before pushing
+
+1. **Run tests locally** so the pre-push hook does not block:
+   - Backend: `PYTHONPATH=. python -m pytest backend/tests`
+   - Frontend: `cd frontend && npm run test`
+
+2. **Request a code review** when the change is non-trivial:
+   - Ask the user to run the reviewer agent (or request a review) so that `rules/backend.md`, `rules/frontend.md`, and the feature brief are checked.
+   - Remind that the project uses a **pre-push hook** that runs backend and frontend tests; if either fails, `git push` is blocked until tests pass.
+
+3. **Do not bypass the hook** by advising `git push --no-verify` unless the user explicitly needs to push in an emergency (e.g. hotfix) and accepts the risk.
+
+## If the user says they were blocked by pre-push
+
+- Explain that the hook runs pytest and jest; the push was blocked because at least one test failed.
+- Suggest running the failing test suite locally, fixing the failures, then pushing again.
+- Do not suggest disabling the hook as the default solution.

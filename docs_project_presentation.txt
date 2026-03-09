@@ -1,0 +1,211 @@
+================================================================================
+  HOW THE CLAUDE CODE PROJECT IS DONE — BEFORE START CODING
+  Step-by-step: what happens before any code is written
+================================================================================
+
+This document explains how the project is prepared and planned so that when
+Claude (or agents) start coding, they follow a clear spec, rules, and workflow.
+All of the steps below happen BEFORE implementation.
+
+--------------------------------------------------------------------------------
+1. CAPTURE THE CLIENT REQUEST
+--------------------------------------------------------------------------------
+
+Before coding, the client's request must be turned into a single source of
+truth that Claude will read every time.
+
+  - Convert or write the client brief into a project spec (e.g. CLAUDE.md).
+  - The spec includes:
+    • What the product is (e.g. AI restaurant operations landing page)
+    • Target audience and pain points
+    • Page structure (Hero, Problem, Solution, CTA, etc.)
+    • Content and language (e.g. all French)
+    • Tech stack (e.g. Python, FastAPI, PostgreSQL, Next.js, Docker)
+    • Constraints (e.g. conversion-focused, mobile-friendly, no hardcoded secrets)
+
+  Why before coding: Without this, Claude would generate random or inconsistent
+  code. With it, every agent gets the same context and goals.
+
+--------------------------------------------------------------------------------
+2. DEFINE RULES (HARD CONSTRAINTS)
+--------------------------------------------------------------------------------
+
+Rules are hard constraints. They define what Claude MUST or MUST NOT do.
+They are created or updated before coding so that all generated code complies.
+
+  - Create or update rule files (e.g. rules/backend.md, rules/frontend.md).
+  - Rules typically cover:
+    • Tech stack and versions (FastAPI, Next.js, TypeScript strict, etc.)
+    • Project structure (folders: core/, models/, services/, api/, sections/, etc.)
+    • Layer responsibilities (routes only HTTP, services only business logic, etc.)
+    • Coding standards (no "any", no raw SQL, async only, named exports, etc.)
+    • Naming and patterns (one component per file, response_model on every route)
+
+  Why before coding: Rules ensure architecture-compliant code. If rules are
+  added after coding, existing code may not match and refactors multiply.
+
+--------------------------------------------------------------------------------
+3. DEFINE SKILLS (REUSABLE CAPABILITIES)
+--------------------------------------------------------------------------------
+
+Skills describe HOW Claude performs certain tasks. They are reusable
+capabilities, not one-off prompts.
+
+  - Create or update skill files (e.g. in skills/ or .cursor/skills/).
+  - Skills can cover: writing API endpoints, writing migrations, writing
+    Vue/React components, Docker setup, etc.
+  - Ask Claude to interpret the skill and then update the skill based on
+    what was done, so the next time the same kind of task is requested,
+    Claude follows the same pattern.
+
+  Why before coding: Skills standardize how recurring tasks (e.g. "add a new
+  feature", "add an endpoint") are executed, so the project stays consistent.
+
+--------------------------------------------------------------------------------
+4. DEFINE AGENTS AND ORCHESTRATION
+--------------------------------------------------------------------------------
+
+Before coding, decide who does what and how they are coordinated.
+
+  - Subagents = independent workers (e.g. database_agent, backend_agent,
+    frontend_agent). Each gets a clear scope and can run in parallel when
+    there are no dependencies.
+  - Agent teams = collaborative engineers (e.g. testing_agent + reviewer_agent)
+    that coordinate (e.g. tests run first, then review uses test results).
+
+  In practice, the orchestrator (or main Claude) does something like:
+
+    1. Analyze the request — what is being asked (e.g. "add demo form")?
+    2. Break into tasks — database, backend, frontend, tests, review.
+    3. Detect dependencies — e.g. backend needs DB schema first; frontend
+       needs API contract.
+    4. Assign agents — which subagent or team handles which task.
+    5. Decide parallel vs sequential — e.g. DB then (backend + frontend)
+       in parallel, then tests + review.
+    6. Merge results — integrate outputs and verify acceptance criteria.
+
+  Why before coding: This order and assignment prevent conflicting or
+  duplicate work and ensure the backend contract exists before the
+  frontend consumes it.
+
+--------------------------------------------------------------------------------
+5. CREATE THE WORKFLOW (E.G. CREATE FEATURE)
+--------------------------------------------------------------------------------
+
+A workflow is a step-by-step process that Claude follows for a whole class
+of work (e.g. "implement a new feature"). The workflow is defined before
+coding so that every feature is implemented the same way.
+
+  Example: Create Feature workflow (context/create_feature.md)
+
+  - Phase 1 — Orchestrator only (no code yet):
+    • Plan: feature name, data requirements, API contract, UI requirements.
+    • Output a feature brief: Database changes? New endpoints? Frontend
+      changes? Acceptance criteria?
+
+  - Phase 2 — Database agent (if schema changes):
+    • Add/update models, create migration, apply it. Still no API or UI code
+      that depends on the new schema until this is done.
+
+  - Phase 3 — Backend + Frontend in parallel:
+    • Both receive the same feature brief and API contract.
+    • Backend: schemas, service, route, register router.
+    • Frontend: types, service function, section/component, apiFetch, states.
+
+  - Phase 4 — Testing + Review (team):
+    • Testing agent runs first (backend + frontend tests).
+    • Reviewer agent uses rules and feature brief to approve or request
+      changes; no merge until APPROVED.
+
+  Why before coding: The workflow guarantees that for every feature we
+  plan → DB (if needed) → API + UI in parallel → tests + review. No one
+  starts coding the API before the contract and schema are agreed.
+
+--------------------------------------------------------------------------------
+6. LOCK THE API CONTRACT AND ACCEPTANCE CRITERIA
+--------------------------------------------------------------------------------
+
+Before any agent writes code, the following must be clear:
+
+  - API contract: which endpoints (method + path), request body shape,
+    response shape, and error cases (e.g. 409 for duplicate email).
+  - Acceptance criteria: what "done" looks like (e.g. form submits, shows
+    loading, handles 409, shows success message; no raw SQL, no any).
+
+  The feature brief (from the orchestrator) is the place where this is
+  written down. Backend and frontend agents both read the same brief so
+  they implement the same contract.
+
+  Why before coding: If the contract is fixed only after coding, frontend
+  and backend can diverge and rework increases.
+
+--------------------------------------------------------------------------------
+7. SUMMARY — WHAT IS DONE BEFORE START CODING
+--------------------------------------------------------------------------------
+
+  1. Client request is captured in a project spec (e.g. CLAUDE.md).
+  2. Rules are defined (backend, frontend, etc.) so all code obeys constraints.
+  3. Skills are defined so recurring tasks are done the same way.
+  4. Agents and orchestration are defined (who does what, parallel vs sequential).
+  5. A workflow is created (e.g. Create Feature: plan → DB → backend+frontend
+     → tests + review).
+  6. For each feature, a feature brief and API contract are written before
+     any agent writes code.
+
+  Result: When coding starts, Claude (or subagents) know what to build,
+  how to structure it, in what order to work, and what "done" means. The
+  project is done in a predictable, rule-driven way instead of random
+  code generation.
+
+--------------------------------------------------------------------------------
+8. SSD vs VIPE CODING — WHY THIS ARCHITECTURE FOR COMPANY-LEVEL SHARED PROJECTS
+--------------------------------------------------------------------------------
+
+Two contrasting ways to use AI-assisted development:
+
+  SSD — Spec-/Structure-Driven (what this project does)
+  --------------------------------------------------------
+  - Specification and structure come first. The client brief becomes a
+    single source of truth (e.g. CLAUDE.md). Rules, workflows, and API
+    contracts are defined before any code is written.
+  - Coding follows a fixed order: plan → database (if needed) → backend
+    + frontend in parallel → tests + review. Agents work from the same
+    feature brief and contract.
+  - Output is predictable, reviewable, and aligned with architecture.
+    Multiple people or teams can work on the same repo because constraints
+    and layers are explicit.
+
+  VIPE — Vibe / Intent / Prompt-led coding
+  ------------------------------------------
+  - Minimal upfront spec. The developer describes what they want in plain
+    language and iterates with the AI; the AI infers constraints and
+    structure from prompts and existing code.
+  - Fast for prototypes and solo experimentation. Good for MVPs, spikes,
+    and learning. No formal workflow or shared contract.
+  - Weak for company-level shared projects: vague intent produces noisy
+    or inconsistent output; different sessions or developers get different
+    structure; security and policy are often implicit or missed; merging
+    and review become harder when there is no single spec or rule set.
+
+  Why this architecture (SSD) is used for a company-level shared project
+  -----------------------------------------------------------------------
+  - Shared codebase: everyone (and every agent) reads the same spec,
+    rules, and API contract. No guesswork, fewer merge conflicts and
+    duplicate implementations.
+  - Audit and compliance: rules and acceptance criteria are written down.
+    Review can check against them; no "vibe" only.
+  - Onboarding: new developers or agents join by reading CLAUDE.md, rules,
+    and the Create Feature workflow. Behavior is repeatable.
+  - Scale: subagents and parallel work are safe because the contract and
+    dependencies are defined before coding. No one starts coding without
+    knowing the agreed API and schema.
+
+  In short: SSD (spec and structure first, then code) is the approach
+  described in this document. It is chosen for company-level shared
+  projects so that the result is aligned, reviewable, and maintainable.
+  VIPE (vibe / prompt-led) is better suited to quick prototypes or
+  single-owner experiments, not to a shared, long-lived codebase.
+
+================================================================================
+  End of document
+================================================================================
